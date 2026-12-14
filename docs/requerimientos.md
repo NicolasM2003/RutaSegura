@@ -142,6 +142,12 @@ También se revisará que las credenciales utilizadas para acceder a Supabase y 
 
 El MVP no contempla cuentas personales ni información privada asociada a perfiles de usuarios. Por lo tanto, este escenario se concentra en la validación de las solicitudes, el manejo controlado de errores y la protección de las credenciales del backend. No se considera como criterio de este MVP la implementación de autenticación de usuarios.
 
+**Estado de verificación al cierre del proyecto:**
+
+Los criterios de seguridad se encuentran definidos como parte de los requerimientos no funcionales. Sin embargo, no se dispone de un reporte formal de escaneo de seguridad que permita acreditar cuantitativamente el cumplimiento de todos los criterios establecidos.
+
+Por este motivo, el cumplimiento integral del RNF-01 se mantiene pendiente de verificación mediante las evidencias correspondientes a A6.
+
 ---
 
 ### 3.2. RNF-02 — Eficiencia
@@ -192,6 +198,14 @@ En las consultas de rutas se considerará el tiempo de respuesta completo que re
 
 El número de solicitudes, la distribución de concurrencia y las herramientas utilizadas se detallarán en el plan de pruebas correspondiente a A5.
 
+**Estado de verificación al cierre del proyecto:**
+
+El sistema incorpora mecanismos orientados a mejorar la eficiencia, entre ellos la reutilización de información de la red peatonal mediante una estrategia Cache-Aside con un tiempo de expiración de 24 horas.
+
+También se realizaron pruebas automatizadas para verificar el comportamiento de la caché y su expiración. Sin embargo, estas pruebas no equivalen a una prueba de carga con cinco usuarios concurrentes.
+
+No se dispone de mediciones de carga que permitan acreditar los tiempos p95 y la tasa de errores establecidos. Por lo tanto, el cumplimiento cuantitativo del RNF-02 permanece pendiente de verificación mediante un reporte de rendimiento incluido en A6.
+
 ---
 
 ### 3.3. RNF-03 — Usabilidad
@@ -210,7 +224,7 @@ El número de solicitudes, la distribución de concurrencia y las herramientas u
 
 #### Método de verificación
 
-La usabilidad se evaluará mediante sesiones individuales con cinco participantes, procurando incluir personas que se hayan trasladado recientemente desde otra comuna o región, al menos una persona mayor y peatones que realicen desplazamientos nocturnos.
+La evaluación de usabilidad se definió mediante sesiones individuales con cinco participantes, procurando incluir personas que se hayan trasladado recientemente desde otra comuna o región, al menos una persona mayor y peatones que realicen desplazamientos nocturnos.
 
 Durante cada sesión se solicitará realizar las siguientes tareas:
 
@@ -224,6 +238,20 @@ Para la tercera tarea se utilizará un escenario de consulta que permita dispone
 Se registrará el cumplimiento de cada tarea, la necesidad de asistencia, el tiempo empleado, las dificultades encontradas y las observaciones de los participantes.
 
 Para cumplir la meta, al menos cuatro de los cinco participantes deberán completar correctamente las cuatro tareas sin asistencia.
+
+#### Resultado de la evaluación exploratoria realizada
+
+Durante la etapa de validación de la aplicación móvil se realizaron sesiones exploratorias con un grupo reducido de entre tres y cuatro participantes, con el propósito de observar la interacción con la interfaz y recopilar opiniones sobre las funcionalidades principales.
+
+Uno de los aspectos destacados durante estas sesiones fue la funcionalidad de ubicación directa. Los participantes señalaron que resultaba conveniente disponer de una alternativa que permitiera obtener la ubicación actual y representarla directamente en el mapa, facilitando su orientación y el reconocimiento de su posición para consultar recorridos.
+
+En términos generales, los participantes consideraron cómoda la interacción con la aplicación. Sin embargo, se observó que una persona mayor presentó algunas dificultades para comprender o utilizar determinadas interacciones de la interfaz, lo que evidencia la importancia de mantener controles claros y accesibles para usuarios con distintos niveles de familiaridad tecnológica.
+
+A partir de estas observaciones se identificó la conveniencia de facilitar el acceso a la ubicación actual, mejorar la claridad de los controles y mantener alternativas de interacción que permitan utilizar las funcionalidades principales sin generar dificultades innecesarias.
+
+La evaluación tuvo un carácter exploratorio y se basó en la observación directa y los comentarios verbales de los participantes. No se aplicó una encuesta ni un instrumento estandarizado de usabilidad, por lo que los resultados se presentan como observaciones cualitativas y no como porcentajes de satisfacción o éxito.
+
+En consecuencia, no fue posible calcular el porcentaje de participantes que completó las cuatro tareas sin asistencia ni determinar formalmente el cumplimiento de la meta del 80 %. La meta definida originalmente se mantiene como criterio de aceptación para futuras evaluaciones estructuradas de usabilidad.
 
 ---
 
@@ -313,6 +341,8 @@ La cobertura corresponde a los sectores urbanos contemplados en el conjunto de i
 | Historial personalizado de recorridos | Excluido, versión futura | El sistema no almacena un historial personal de desplazamientos de los usuarios. |
 | Navegación activa paso a paso | Excluido, versión futura | El MVP permite consultar y visualizar rutas, pero no guía al usuario durante el recorrido en tiempo real. |
 | Seguimiento continuo del desplazamiento | Excluido, versión futura | No se implementa seguimiento permanente del usuario a lo largo de una ruta. |
+| Redirección automática de rutas | Excluido, versión futura | No se contempla recalcular automáticamente el recorrido cuando el usuario se desvía de la ruta seleccionada. |
+| Recuperación automática de la red peatonal faltante | Excluido, versión futura | El cálculo de rutas depende de los segmentos disponibles y almacenados en Supabase; no contempla una consulta automática a Overpass cuando faltan datos. |
 | Cobertura de otras comunas o regiones | Excluido, versión futura | La disponibilidad de datos y red peatonal del MVP se limita a Valparaíso, Viña del Mar y Concón. |
 | Incorporación automática de nuevos registros delictuales | Excluido, versión futura | La carga inicial de información no equivale a un proceso automatizado de actualización continua. |
 | Optimización específica para accesibilidad universal | Excluido, versión futura | Aunque se dispone de atributos de la red peatonal, el cálculo actual no optimiza recorridos según todas las condiciones de accesibilidad. |
@@ -339,7 +369,10 @@ El uso de RutaSegura presenta las siguientes limitaciones:
 - La cobertura territorial depende de la disponibilidad de los datos delictuales y de la red peatonal utilizada.
 - El modelo de riesgo corresponde a una metodología implementada en el proyecto y no debe interpretarse como una probabilidad real de sufrir un delito ni como una fórmula oficial de una institución policial.
 - La aplicación no considera acontecimientos recientes, iluminación actual, presencia policial ni otras condiciones externas que puedan modificar el riesgo de un recorrido.
-- El cálculo de rutas depende de la conectividad y de la disponibilidad de información de la red peatonal.
+- El cálculo de rutas depende de la conectividad y de la disponibilidad de información de la red peatonal almacenada en Supabase.
+- Cuando no existen segmentos peatonales disponibles para un sector, el sistema no contempla una consulta automática de recuperación a Overpass API.
+- La caché permite reutilizar información de la red peatonal, pero no dispone de un mecanismo de control de solicitudes simultáneas cuando la información todavía no se encuentra almacenada.
+- La aplicación permite consultar y visualizar alternativas de recorridos, pero no incorpora funcionalidades de inicio de navegación activa, seguimiento continuo del usuario ni redirección automática ante desviaciones.
 - El servicio de inteligencia artificial es complementario. Su indisponibilidad no debe impedir la consulta de las rutas calculadas.
 - La aplicación requiere un dispositivo compatible, conexión a internet y, cuando se utiliza la ubicación actual, permisos de geolocalización.
 - La aplicación proporciona información de apoyo a la toma de decisiones, pero no garantiza que un recorrido esté libre de riesgo.

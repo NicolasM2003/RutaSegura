@@ -1,261 +1,286 @@
 # Plan de pruebas y evidencia de ejecución — RutaSegura
 
+**Fecha de consolidación:** 14-12-2026  
+**Commit de referencia informado:** `77a320d79ffaeff8e332e9d90e2c53b336a62730`  
+**Alcance:** backend y aplicación frontend de RutaSegura.  
+
+---
+
 ## 1. Objetivo
 
-Establecer qué funcionalidades de RutaSegura se verifican, en qué nivel se realizan las pruebas, qué herramientas se utilizan y cuáles son los criterios para considerar satisfactoria cada validación.
+Establecer el proceso de verificación y validación de RutaSegura, identificando las funcionalidades que se prueban, los niveles de prueba, las herramientas utilizadas, los criterios de entrada y salida, y los resultados obtenidos.
 
-El plan considera pruebas unitarias, de integración y componentes, un recorrido manual de extremo a extremo en dispositivo móvil y validaciones de aceptación correspondientes a los tres sprints del proyecto.
+El plan contempla pruebas unitarias, pruebas de integración y componentes, casos negativos, un flujo manual de extremo a extremo en dispositivo móvil y validaciones de aceptación correspondientes a los tres sprints del proyecto. También documenta la cobertura de código, los defectos identificados y las limitaciones de las pruebas realizadas.
 
 ## 2. Alcance
 
-Se consideran las siguientes funcionalidades:
+### 2.1. Funcionalidades incluidas
 
-- Consulta y procesamiento de delitos y zonas de riesgo.
+Las pruebas consideran las siguientes áreas del sistema:
+
+- Consulta y procesamiento de registros delictuales desde Supabase.
 - Cálculo del riesgo temporal e histórico y clasificación de zonas.
+- Agrupación y representación de delitos individuales y zonas de riesgo.
 - Clasificación de infraestructura peatonal y asociación del riesgo a segmentos y aristas.
-- Obtención de la red peatonal desde Supabase y consultas mediante BBOX.
+- Obtención y consulta de la red peatonal mediante BBOX.
 - Funcionamiento de la caché y su tiempo de expiración (TTL).
-- Cálculo de rutas mediante A*, MinHeap y Yen.
-- Perfiles de navegación y generación de rutas alternativas.
+- Construcción del grafo peatonal y cálculo de rutas mediante Dijkstra, A*, MinHeap y Yen.
+- Perfiles de navegación y generación y filtrado de rutas alternativas.
 - Validación de origen, destino y rangos horarios.
-- Endpoints de salud, delitos, rutas y alternativas.
+- Endpoints de salud, delitos, geografía, rutas y alternativas.
 - Construcción de contexto e interpretación de alternativas mediante el servicio de IA.
 - Visualización de delitos, concentración, zonas de riesgo y rutas.
-- Selección manual de puntos y obtención de ubicación GPS en dispositivo móvil.
+- Selección manual de ubicaciones y obtención de ubicación GPS.
+- Presentación de resultados, métricas, estados de carga y errores en la aplicación móvil.
 
-No se incluyen en este plan las pruebas de carga y rendimiento ni los escaneos de seguridad, ya que se documentan específicamente en A6. Tampoco se dispone de una suite E2E automatizada; el flujo completo se verifica manualmente en un teléfono.
+### 2.2. Exclusiones y limitaciones del alcance
 
-Cuando una prueba utiliza mocks o fixtures, valida el comportamiento del código bajo esas condiciones controladas y no la disponibilidad permanente del proveedor externo en producción.
+No se incluyen en este plan las pruebas de carga y rendimiento ni los escaneos formales de seguridad. Estas verificaciones corresponden al artefacto A6 y no se consideran demostradas por las pruebas funcionales de Jest.
 
-## 3. Herramientas y planificación
+No se dispone de una suite E2E automatizada. El flujo completo de consulta de rutas se contempla como una validación manual realizada en un dispositivo móvil.
+
+Aunque el repositorio conserva componentes y pruebas de compatibilidad web, la entrega del MVP de Hito 3 corresponde a la aplicación móvil. Las pruebas de componentes web se consideran verificaciones complementarias del código existente y no una validación de una versión web como producto de entrega.
+
+Cuando una prueba utiliza mocks o fixtures, valida el comportamiento del código bajo esas condiciones controladas y no la disponibilidad permanente de servicios externos en producción.
+
+## 3. Herramientas y entorno de pruebas
 
 ### 3.1. Herramientas utilizadas
 
-| Plataforma | Herramienta | Configuración | Uso |
+| Plataforma | Herramienta | Configuración identificada | Uso |
 |---|---|---|---|
-| Backend | Jest | Versión declarada ^30.4.2 | Pruebas unitarias y de integración. |
-| Backend | Supertest | ^7.2.2 | Pruebas HTTP de endpoints y contratos. |
-| Frontend | Jest | 29.7.0 con jest-expo (~57.0.6) | Pruebas unitarias y de componentes. |
-| Frontend | Testing Library React | ^16.3.3 | Renderizado e interacción de componentes. |
-| Frontend | jest-environment-jsdom | ^30.5.2 | Entorno DOM para pruebas web. |
+| Backend | Jest | Versión declarada `^30.4.2` | Ejecución de pruebas unitarias e integración. |
+| Backend | Supertest | `^7.2.2` | Verificación de endpoints HTTP y contratos de respuesta. |
+| Frontend | Jest | `29.7.0` | Ejecución de pruebas unitarias e integración. |
+| Frontend | jest-expo | `~57.0.6` | Entorno de pruebas para la aplicación Expo/React Native. |
+| Frontend | Testing Library React | `^16.3.3` | Renderizado, consulta e interacción con componentes. |
+| Frontend | jest-environment-jsdom | `^30.5.2` | Entorno DOM para pruebas de componentes web. |
 
-### 3.2. Comandos habituales
+### 3.2. Comandos de ejecución
 
-Los siguientes comandos permiten ejecutar las pruebas automatizadas desde sus respectivos directorios.
+Los comandos informados para ejecutar las suites son los siguientes.
 
 **Backend:**
 
 ```powershell
 cd backend
-npm test
+npm test -- --runInBand --verbose
 ```
 
 **Frontend:**
 
 ```powershell
 cd frontend
-npm test
+npm test -- --runInBand --verbose
 ```
 
-Para generar reportes de cobertura:
+**Generación de cobertura:**
 
 ```powershell
-npm test -- --coverage --coverageReporters=text --coverageReporters=html --coverageReporters=json-summary
+npm test -- --coverage --runInBand --coverageReporters=text --coverageReporters=html --coverageReporters=json-summary
 ```
 
-La cobertura se genera por separado para backend y frontend.
+La cobertura se genera por separado para cada plataforma. El reporte HTML permite revisar los archivos y bloques no cubiertos; el resumen JSON permite conservar los valores de sentencias, ramas, funciones y líneas.
 
-### 3.3. Casos planificados por nivel
+### 3.3. Criterios de entrada
 
-El inventario considera las instancias ejecutables de Jest y no solamente la cantidad de archivos. Las pruebas parametrizadas se contabilizan según sus casos ejecutables.
-
-| Nivel | Casos planificados | Distribución |
-|---|---:|---|
-| Unitaria | 154 | 127 backend y 27 frontend. |
-| Integración y componentes | 39 | 32 backend y 7 frontend. |
-| E2E manual | 1 flujo | Recorrido principal en dispositivo móvil. |
-| Aceptación | 3 validaciones | Una validación de cierre por cada sprint. |
-
-Las pruebas automatizadas contemplan un total de **193 casos**. El flujo E2E y las validaciones de aceptación se contabilizan por separado porque son controles manuales y no forman parte de las ejecuciones de Jest.
-
-### 3.4. Criterios de entrada
-
-Antes de ejecutar las pruebas se requiere:
+Antes de ejecutar las pruebas se consideran las siguientes condiciones:
 
 1. Código disponible en la versión que se desea validar y dependencias instaladas.
-2. Variables de entorno necesarias configuradas localmente, sin exponer secretos en los reportes.
-3. Fixtures, mocks y datos de prueba disponibles para aislar dependencias externas cuando corresponda.
-4. Servicios y configuración de pruebas accesibles para las pruebas de integración que los requieran.
-5. Rama y hash del commit identificados para asociarlos al resultado de la ejecución.
-6. Para el E2E manual, aplicación instalada en el teléfono, backend disponible, conexión de red y permisos de ubicación habilitados.
+2. Rama y hash del commit identificados para asociar los resultados a una versión concreta.
+3. Variables de entorno necesarias configuradas localmente, sin exponer secretos en los reportes.
+4. Fixtures, mocks y datos de prueba disponibles para aislar dependencias externas cuando corresponda.
+5. Servicios y configuración de pruebas accesibles para las suites de integración que los requieran.
+6. Herramientas Jest, Supertest y dependencias del frontend instaladas correctamente.
+7. Para el E2E manual, aplicación instalada en el teléfono, backend disponible, conexión de red y permisos de ubicación habilitados.
 
-### 3.5. Criterios de salida
+### 3.4. Criterios de salida
 
-La validación se considera satisfactoria cuando:
+La validación automatizada se considera satisfactoria cuando los casos ejecutados finalizan sin fallos y los escenarios negativos manejan las entradas inválidas según el comportamiento esperado.
 
-- Los casos unitarios y de integración planificados se ejecutan sin pruebas fallidas.
-- Los escenarios negativos rechazan o manejan las entradas inválidas según el resultado esperado.
-- El flujo E2E manual puede completarse desde la ubicación u origen hasta la visualización de alternativas.
-- La profesora guía revisa las funcionalidades comprometidas y da por cerrados los sprints correspondientes.
-- Los defectos que impiden los flujos principales se corrigen antes del cierre. Los defectos restantes se documentan con su impacto y decisión.
-- La cobertura se informa por líneas, sentencias, funciones y ramas.
-- Los resultados se respaldan con reportes de herramientas y se asocian a la fecha y al commit de ejecución.
+Para los controles manuales se requiere que el flujo E2E pueda completarse desde la ubicación de origen hasta la visualización de alternativas y que las funcionalidades comprometidas de cada sprint sean revisadas por la profesora guía.
+
+Los defectos que impiden los flujos principales deben corregirse antes del cierre. Los defectos restantes deben documentarse con su impacto y estado. La cobertura se informa por sentencias, ramas, funciones y líneas, diferenciando backend y frontend.
+
+Los resultados deben conservarse mediante reportes generados por las herramientas, con fecha y referencia al commit utilizado. Cuando esta relación no pueda verificarse directamente desde el archivo generado, debe declararse como limitación.
 
 No se establece un porcentaje mínimo único de cobertura para ambas plataformas. Los sectores sin cobertura se identifican como limitaciones o deuda técnica.
 
-## 4. Cumplimiento del plan de pruebas
+## 4. Niveles de prueba e inventario
 
-La siguiente tabla compara los casos planificados con las ejecuciones registradas.
+El inventario se contabiliza por instancias ejecutables de Jest y no solamente por cantidad de archivos. Las pruebas parametrizadas se consideran según sus casos ejecutables.
 
-| Nivel | Casos planificados | Casos ejecutados | Aprobados | No ejecutados | Cumplimiento |
-|---|---:|---:|---:|---:|---:|
-| Unitaria | 154 | 154 | 154 | 0 | 100 % |
-| Integración y componentes | 39 | 39 | 39 | 0 | 100 % |
-| **Total automatizado** | **193** | **193** | **193** | **0** | **100 %** |
+| Nivel | Suites backend | Suites frontend | Total de suites | Casos ejecutados |
+|---|---:|---:|---:|---:|
+| Unitarias | 18 | 26 | 44 | 225 |
+| Integración y componentes | 10 | 4 | 14 | 58 |
+| **Total automatizado** | **28** | **30** | **58** | **283** |
 
-**Resultado de automatización:** 193 de 193 pruebas aprobadas, sin pruebas fallidas.
+Los controles manuales se contabilizan por separado porque utilizan unidades diferentes:
 
-Los controles manuales se presentan por separado:
+| Tipo | Cantidad | Descripción y estado informado |
+|---|---:|---|
+| E2E manual | 1 flujo | Recorrido principal de consulta de rutas en un dispositivo móvil. El equipo confirmó su realización; falta incorporar captura o grabación fechada. |
+| Aceptación | 3 validaciones | Una revisión de cierre por cada sprint. El equipo informó que los tres sprints fueron cerrados por la profesora guía; faltan actas, tickets o correos independientes en el paquete de evidencias. |
 
-| Control | Planificados | Ejecutados | No ejecutados | Resultado |
-|---|---:|---:|---:|---|
-| E2E manual en teléfono | 1 flujo | 1 flujo | 0 | Completado según confirmación del equipo. Falta adjuntar captura o video. |
-| Aceptación de sprint | 3 cierres | 3 cierres | 0 | Los tres sprints fueron dados por cerrados por la profesora guía, según confirmación del equipo. |
+Las 283 pruebas automatizadas no incluyen el flujo E2E manual ni las tres validaciones de aceptación.
 
-No se calcula un total combinado entre pruebas automatizadas, flujo manual y decisiones de aceptación, ya que corresponden a unidades de medición diferentes.
+## 5. Inventario de pruebas unitarias
 
-## 5. Resumen de resultados por nivel
+### 5.1. Backend — 127 casos en 18 suites
 
-| Nivel | Casos aprobados | Indicador | Evidencia |
-|---|---:|---|---|
-| Unitaria | 154/154 | Backend: 73,35 % de cobertura de líneas. Frontend: 13,20 % en los archivos instrumentados. | Reportes de cobertura y salidas de Jest. |
-| Integración y componentes | 39/39 | 10 suites backend y 2 suites frontend aprobadas. | Salidas de Jest y archivos de pruebas del repositorio. |
-| E2E manual | 1/1 flujo | Recorrido de GPS, selección de destino, cálculo y visualización de rutas. | Confirmación del equipo. Falta evidencia visual adjunta. |
-| Aceptación | 3/3 cierres | Sprints 1, 2 y 3 dados por cerrados. | Confirmación del equipo. Faltan actas o tickets independientes adjuntos. |
+| ID | Archivo de prueba | Casos | Verificación |
+|---|---|---:|---|
+| B-UT-01 | `a-star.test.js` | 8 | Búsqueda A*, perfiles, optimalidad, conectividad, heurística y comportamiento del grafo. |
+| B-UT-02 | `cache-ttl.test.js` | 2 | Vigencia y expiración de la caché. |
+| B-UT-03 | `clasificacion-peatonal.test.js` | 12 | Clasificación de vías según tipo y etiquetas de acceso peatonal. |
+| B-UT-04 | `contexto.test.js` | 5 | Construcción y comparación del contexto enviado al servicio de IA. |
+| B-UT-05 | `costo-ruta.test.js` | 33 | Normalización de riesgo y distancia y cálculo del costo operativo de las aristas, incluidos valores inválidos. |
+| B-UT-06 | `grafo-riesgo-por-arista.test.js` | 2 | Cálculo del riesgo por arista y utilización del riesgo en el grafo. |
+| B-UT-07 | `interpretacion-rutas.test.js` | 5 | Validación de interpretaciones y rechazo de recomendaciones inválidas. |
+| B-UT-08 | `interseccion-riesgo.test.js` | 4 | Exposición parcial o total de aristas respecto de zonas de riesgo. |
+| B-UT-09 | `min-heap.test.js` | 4 | Inserción, actualización y extracción ordenada del MinHeap. |
+| B-UT-10 | `modelo-riesgo-hibrido.test.js` | 19 | Agrupación, coordenadas coincidentes, componentes temporal e histórico y ponderación 70/30. |
+| B-UT-11 | `openai-service.test.js` | 5 | Timeout, autenticación, cuota y errores temporales del servicio OpenAI. |
+| B-UT-12 | `perfiles-ruta.test.js` | 5 | Pesos y comportamiento de los perfiles de navegación. |
+| B-UT-13 | `red-peatonal-rutas.test.js` | 3 | Consulta de red por BBOX y comportamiento sin segmentos o fallback. |
+| B-UT-14 | `riesgo-service.test.js` | 5 | Normalización, clasificación y cálculo del puntaje de riesgo. |
+| B-UT-15 | `ruta-algoritmo-principal.test.js` | 3 | Uso del algoritmo A* y MinHeap en el cálculo principal por perfil. |
+| B-UT-16 | `ruta-yen.test.js` | 2 | Generación y ordenamiento de caminos alternativos mediante Yen. |
+| B-UT-17 | `solicitud-interpretacion.test.js` | 4 | Construcción de instrucciones y contexto para interpretar rutas. |
+| B-UT-18 | `validar-respuesta.test.js` | 6 | Validación de respuestas de IA, JSON inválido y recomendaciones no permitidas. |
+| **Total** | **18 suites** | **127** | |
 
-## 6. Resultados de cobertura
+### 5.2. Frontend — 98 casos en 26 suites
 
-Los porcentajes se obtuvieron de los archivos `coverage/coverage-summary.json` incluidos en los reportes de cobertura entregados.
+| Archivo de prueba | Casos | Verificación |
+|---|---:|---|
+| `capas-mapa-native.test.tsx` | 10 | Marcadores, coordenadas válidas, radios, opacidad, zonas, delitos, segmentos y leyenda del mapa nativo. |
+| `shared-components.test.tsx` | 9 | Temas, componentes compartidos, contenido plegable, enlaces, insignias y navegación. |
+| `pantalla-inicio.test.tsx` | 2 | Selección de preferencias y continuación desde la pantalla inicial. |
+| `controles-mapa-native.test.tsx` | 4 | Planificador, selección de origen, comuna, horario, perfil y búsqueda de direcciones. |
+| `ubicaciones-mapa-web.test.tsx` | 3 | Selección de parámetros, búsqueda de direcciones y estados de error del panel web. |
+| `mapa-api.test.ts` | 2 | Selección de URL local y pública según el entorno. |
+| `web-shared.test.tsx` | 2 | Adaptaciones compartidas y resolución del esquema de color. |
+| `animated-icon.test.tsx` | 2 | Comportamiento del icono animado y control de la pantalla de carga. |
+| `home-screen.test.tsx` | 2 | Selección inicial del perfil y apertura del mapa. |
+| `app-layout.test.tsx` | 2 | Configuración del layout y selección del tema. |
+| `visibilidad-capas.test.ts` | 6 | Visibilidad independiente y simultánea de las capas del mapa. |
+| `app-tabs-web.test.tsx` | 2 | Navegación web, etiquetas y controles de pestañas. |
+| `controles-capas-native.test.tsx` | 4 | Apertura del panel, switches, estados de ubicación y cierre del modal. |
+| `panel-resultados-native.test.tsx` | 6 | Estados vacíos, errores, progreso, métricas, selección de alternativas e interpretación de IA. |
+| `direccion.test.ts` | 5 | Normalización de búsquedas, resultados vacíos, errores HTTP y errores de red. |
+| `capas-concentracion.test.tsx` | 2 | Renderizado de concentración y selección de grupos en mapa nativo. |
+| `use-color-scheme-native.test.tsx` | 3 | Reexportación de los esquemas claro, oscuro y no especificado. |
+| `controles-mapa-web.test.tsx` | 6 | Controles heredados del mapa web, zoom, comunas, horario y estados visuales. |
+| `zonas-proximidad.test.js` | 3 | Asociación de puntos con zonas cercanas y aplicación de umbrales. |
+| `home-screen-web.test.tsx` | 1 | Conexión de la ruta web de inicio con el componente de mapa. |
+| `concentracion-delitos.test.ts` | 7 | Agrupación de coordenadas, contadores, colores, horarios y conservación de registros. |
+| `capas-mapa-web.test.tsx` | 4 | Representación de vías, zonas, delitos y leyenda del mapa web. |
+| `mapa-riesgo-web.test.tsx` | 2 | Carga diferida del cliente web y manejo de errores de importación. |
+| `capa-concentracion-web.test.tsx` | 1 | Representación de concentración de delitos en web. |
+| `horario.test.js` | 4 | Aceptación y rechazo de rangos horarios. |
+| `origen-destino.test.js` | 4 | Validación de origen y destino definidos o ausentes. |
+| **Total** | **98** | **26 suites** |
 
-### 6.1. Backend
+Las pruebas relacionadas con componentes web se mantienen debido a que el repositorio conserva código de compatibilidad web. No representan una validación de una entrega web del MVP.
 
-| Indicador | Cubiertos | Total | Cobertura |
-|---|---:|---:|---:|
-| Líneas | 1.627 | 2.218 | 73,35 % |
-| Sentencias | 1.708 | 2.351 | 72,64 % |
-| Funciones | 232 | 310 | 74,83 % |
-| Ramas | 835 | 1.562 | 53,45 % |
+## 6. Inventario de pruebas de integración y componentes
 
-**Qué se observa:** el reporte cubre aproximadamente tres cuartas partes de las líneas y funciones instrumentadas del backend. La cobertura de ramas es menor, con un 53,45 %, lo que indica que existen caminos condicionales que no fueron recorridos por las pruebas.
+### 6.1. Backend — 32 casos en 10 suites
 
-Entre los archivos con menor cobertura de líneas se encuentran:
+| ID | Archivo de prueba | Casos | Verificación |
+|---|---|---:|---|
+| B-IT-01 | `app.test.js` | 6 | Endpoints `/health` y `/api/delitos`, estado y estructura de respuesta. |
+| B-IT-02 | `horario.integration.test.js` | 1 | Integración del filtro horario. |
+| B-IT-03 | `interpretacion-rutas.integration.test.js` | 4 | Flujo de contexto, validación de respuesta, errores de API y perfiles duplicados. |
+| B-IT-04 | `perfiles-ruta.integration.test.js` | 4 | Cálculo según perfiles menor riesgo, equilibrado y más rápido; rechazo de perfil no definido. |
+| B-IT-05 | `red-peatonal.integration.test.js` | 3 | Obtención de red peatonal y construcción del grafo. |
+| B-IT-06 | `riesgo-red.integration.test.js` | 3 | Asociación del riesgo a segmentos de la red. |
+| B-IT-07 | `ruta-sin-conectividad.test.js` | 2 | Respuesta cuando no existe conexión y consulta de red limitada por BBOX. |
+| B-IT-08 | `ruta.integration.test.js` | 1 | Cálculo de una ruta válida entre origen y destino. |
+| B-IT-09 | `rutas-alternativas.integration.test.js` | 5 | Generación, filtrado y orden de rutas alternativas. |
+| B-IT-10 | `rutas-http.contract.test.js` | 3 | Contrato HTTP de costos y documentación Swagger. |
+| **Total** | **10 suites** | **32** | |
 
-- `geocoding.controller.js`: 8,69 %.
-- `geocoding.service.js`: 13,63 %.
-- `riesgo-datos.service.js`: 15,62 %.
-- `geografia.controller.js`: 17,64 %.
-- `nodo-cercano.service.js`: 21,42 %.
-- `red-peatonal.service.js`: 47,23 %.
+### 6.2. Frontend — 26 casos en 4 suites
 
-**Qué significa y qué se decidió:** las 159 pruebas backend aprobadas respaldan los comportamientos ejercitados, pero no significan que todo el backend esté cubierto. Se mantiene como mejora ampliar las pruebas negativas y de ramas para geocodificación, datos de riesgo, geografía, nodos cercanos y recuperación de red peatonal.
+| Archivo de prueba | Casos | Verificación |
+|---|---:|---|
+| `mapa-riesgo-cliente-web.test.tsx` | 5 | Carga de capas, selección de puntos, consulta de rutas, preferencias, controles cartográficos y estados de geolocalización del cliente web. |
+| `mapa-riesgo-native.test.tsx` | 14 | Carga de delitos y zonas, selección de puntos, ubicación GPS, permisos, errores de carga, rutas y detalles de zonas en el mapa nativo. |
+| `visualizacion-ruta.test.js` | 4 | Normalización de geometría, presentación de distancia en metros y kilómetros y rechazo de geometría inválida. |
+| `seleccion-puntos.test.js` | 3 | Selección de origen y destino mediante eventos del mapa. |
+| **Total** | **4 suites** | **26** |
 
-### 6.2. Frontend
-
-| Indicador | Cubiertos | Total | Cobertura |
-|---|---:|---:|---:|
-| Líneas | 73 | 553 | 13,20 % |
-| Sentencias | 77 | 587 | 13,11 % |
-| Funciones | 20 | 148 | 13,51 % |
-| Ramas | 55 | 543 | 10,12 % |
-
-**Alcance del reporte:** el `coverage-summary.json` del frontend incluye nueve archivos fuente del módulo de mapa. No representa la cobertura global de todos los archivos de la aplicación Expo.
-
-Algunas funciones auxiliares presentan cobertura alta:
-
-- `visibilidad-capas.ts`: 100 % de líneas.
-- `concentracion-delitos.ts`: 95,23 %.
-- `zonas.ts` nativo: 94,11 %.
-
-En cambio, algunos componentes centrales presentan cobertura baja:
-
-- `MapaRiesgoCliente.tsx`: 4,04 %.
-- `UbicacionesMapa.web.tsx`: 5,26 %.
-- `CapasMapa.native.tsx`: 10,29 %.
-- `CapasMapa.web.tsx`: 11,26 %.
-
-**Qué significa y qué se decidió:** las 34 pruebas frontend pasan, pero ejercitan principalmente funciones auxiliares, concentración, capas y algunos comportamientos de componentes. No permiten afirmar que el mapa completo o la aplicación Expo estén ampliamente cubiertos.
-
-Se registra como deuda técnica ampliar las pruebas de componentes web/nativos y los flujos de ubicación y visualización.
-
-### 6.3. Lectura conjunta
-
-No se calcula un porcentaje de cobertura combinado, porque los reportes corresponden a conjuntos de archivos distintos y el frontend solo instrumentó nueve archivos. Los porcentajes se mantienen separados para evitar ocultar esa diferencia.
+Las pruebas frontend que utilizan mocks verifican el comportamiento de los componentes bajo condiciones controladas. No equivalen a una prueba E2E completa ni demuestran por sí solas la interacción con todos los servicios reales de producción.
 
 ## 7. Casos negativos
 
-Los casos negativos verifican que el sistema controle situaciones inválidas y no entregue resultados incorrectos.
+Los casos negativos verifican que el sistema controle situaciones inválidas, datos incompletos, respuestas inesperadas o situaciones en las que no es posible completar una operación.
 
 ### CP-NEG-01 — Ruta sin conectividad
 
-| Campo | Contenido |
+| Campo | Descripción |
 |---|---|
-| ID | CP-NEG-01 |
 | Requerimiento y HU | RF-09; SEG-45 y SEG-2. |
 | Tipo | Negativo — integración backend. |
 | Precondición | El grafo de prueba contiene nodos de origen y destino sin conexión entre sí. |
-| Pasos | 1) Preparar el grafo desconectado. 2) Solicitar el cálculo entre el origen y el destino. 3) Revisar el indicador de resultado y el recorrido retornado. |
+| Pasos | Preparar el grafo desconectado, solicitar el cálculo entre origen y destino y revisar el indicador de resultado y el recorrido retornado. |
 | Resultado esperado | El servicio indica que no se encontró ruta (`encontrada=false`) y no entrega un recorrido inexistente como válido. |
 | Resultado obtenido | Prueba aprobada. Se comprueba que el servicio devuelve `encontrada=false` cuando no existe conexión. |
-| Evidencia | `tests/Integracion/ruta-sin-conectividad.test.js`. |
+| Suite asociada | `ruta-sin-conectividad.test.js`. |
 
 ### CP-NEG-02 — Respuesta JSON inválida del servicio de IA
 
-| Campo | Contenido |
+| Campo | Descripción |
 |---|---|
-| ID | CP-NEG-02 |
 | Requerimiento y HU | RF-11; SEG-46. |
 | Tipo | Negativo — unitaria backend. |
 | Precondición | El servicio recibe una respuesta del modelo que no contiene JSON válido o no cumple la estructura requerida. |
-| Pasos | 1) Simular una respuesta inválida. 2) Ejecutar la validación. 3) Comprobar que no se genere una interpretación válida a partir de datos incorrectos. |
+| Pasos | Simular una respuesta inválida, ejecutar la validación y comprobar que no se genere una interpretación válida a partir de datos incorrectos. |
 | Resultado esperado | La respuesta se rechaza o se normaliza como error controlado; no se acepta una recomendación inválida. |
 | Resultado obtenido | Prueba aprobada. La salida de Jest registra advertencias controladas asociadas a respuestas inválidas, incluyendo `IA_JSON_INVALIDO`. |
-| Evidencia | `tests/unitarias/validar-respuesta.test.js`. |
+| Suite asociada | `validar-respuesta.test.js`. |
 
 ### CP-NEG-03 — Rango horario no permitido
 
-| Campo | Contenido |
+| Campo | Descripción |
 |---|---|
-| ID | CP-NEG-03 |
 | Requerimiento y HU | RF-05; SEG-3. |
 | Tipo | Negativo — unitaria frontend. |
 | Precondición | La función de validación recibe un rango vacío o con formato no permitido. |
-| Pasos | 1) Entregar un valor horario vacío o inválido. 2) Ejecutar la validación. 3) Revisar el resultado. |
+| Pasos | Entregar un valor horario vacío o inválido, ejecutar la validación y revisar el resultado. |
 | Resultado esperado | El valor inválido es rechazado y no se utiliza como filtro válido. |
 | Resultado obtenido | Prueba aprobada dentro de las suites unitarias del frontend. |
-| Evidencia | `frontend/tests/unitarias/horario.test.js`. |
+| Suite asociada | `frontend/tests/unitarias/horario.test.js`. |
 
 ### CP-NEG-04 — Geometría de ruta inválida
 
-| Campo | Contenido |
+| Campo | Descripción |
 |---|---|
-| ID | CP-NEG-04 |
 | Requerimiento y HU | RF-10; SEG-129. |
 | Tipo | Negativo — integración de componente/frontend. |
 | Precondición | La función de presentación recibe una geometría ausente o con estructura inválida. |
-| Pasos | 1) Entregar una geometría inválida. 2) Ejecutar la normalización. 3) Comprobar la geometría resultante y la distancia presentada. |
+| Pasos | Entregar una geometría inválida, ejecutar la normalización y comprobar la geometría resultante y la distancia presentada. |
 | Resultado esperado | La geometría inválida se rechaza o se transforma en un resultado vacío controlado; no se dibuja un recorrido incorrecto. |
 | Resultado obtenido | Prueba aprobada. La normalización controla las geometrías inválidas. |
-| Evidencia | `frontend/tests/integracion/visualizacion-ruta.test.js`. |
+| Suite asociada | `frontend/tests/integracion/visualizacion-ruta.test.js`. |
+
+Estos casos negativos representan verificaciones funcionales específicas. No sustituyen un escaneo formal de seguridad ni una prueba de penetración.
 
 ## 8. Prueba manual de extremo a extremo
 
-**ID:** E2E-MAN-01 — Consulta de ruta en dispositivo móvil.
+### E2E-MAN-01 — Consulta de ruta en dispositivo móvil
 
-**Tipo:** Extremo a extremo manual.
+| Campo | Descripción |
+|---|---|
+| Tipo | Extremo a extremo manual. |
+| Requerimientos relacionados | RF-06, RF-08, RF-09, RF-10 y RF-12. |
+| Precondición | Aplicación instalada en el teléfono, backend disponible, conexión de red y permiso GPS concedido. |
+| Entorno | Aplicación móvil Android del MVP. |
 
-**Precondición:** aplicación instalada en el teléfono, backend disponible, conexión de red y permiso GPS concedido.
-
-**Pasos:**
+**Pasos de ejecución:**
 
 1. Abrir RutaSegura en el teléfono.
 2. Obtener la ubicación actual mediante GPS.
@@ -264,101 +289,226 @@ Los casos negativos verifican que el sistema controle situaciones inválidas y n
 5. Esperar la respuesta del backend y visualizar las alternativas.
 6. Revisar los recorridos y sus indicadores de distancia y riesgo.
 
-**Resultado esperado:** el usuario completa el flujo desde la ubicación de origen hasta la visualización de rutas alternativas sin bloqueos.
+**Resultado esperado:** el usuario completa el flujo desde la ubicación de origen hasta la visualización de rutas alternativas sin bloqueos, obteniendo los datos y geometrías proporcionados por el backend.
 
-**Resultado obtenido:** flujo completado manualmente en el teléfono, según confirmación del equipo.
+**Resultado obtenido:** el equipo confirmó que el flujo fue realizado manualmente en un teléfono.
 
-**Evidencia:** confirmación del equipo. No se adjuntó captura o grabación en el paquete de resultados.
+**Evidencia:** no se adjuntó una captura o grabación fechada de la ejecución en el paquete de evidencias disponible. Por lo tanto, el resultado se conserva como confirmado por el equipo, pero pendiente de respaldo audiovisual.
 
-No se dispone de una suite E2E automatizada. El recorrido se considera una validación manual del flujo principal.
+No se dispone de una suite E2E automatizada. Este recorrido se considera una validación manual del flujo principal.
 
 ## 9. Pruebas de aceptación
 
-Se consideran tres puntos de control, uno por cada sprint finalizado.
+Se consideran tres puntos de control, correspondientes al cierre de cada sprint del proyecto.
 
-| ID | Alcance | Responsable | Criterio de aprobación | Resultado |
+| ID | Alcance | Responsable | Criterio de aprobación | Resultado informado |
 |---|---|---|---|---|
-| AC-01 | Revisión de funcionalidades del Sprint 1. | Profesora guía. | Confirmación de que las funcionalidades revisadas cumplen lo esperado. | Cerrado según confirmación del equipo. |
-| AC-02 | Revisión de funcionalidades del Sprint 2. | Profesora guía. | Confirmación de que las funcionalidades revisadas cumplen lo esperado. | Cerrado según confirmación del equipo. |
-| AC-03 | Revisión de funcionalidades del Sprint 3. | Profesora guía. | Confirmación de que las funcionalidades revisadas cumplen lo esperado. | Cerrado según confirmación del equipo. |
+| AC-01 | Revisión de funcionalidades del Sprint 1. | Profesora guía. | Confirmación de que las funcionalidades revisadas cumplen los objetivos y criterios comprometidos para el sprint. | Cerrado según confirmación del equipo. |
+| AC-02 | Revisión de funcionalidades del Sprint 2. | Profesora guía. | Confirmación de que las funcionalidades revisadas cumplen los objetivos y criterios comprometidos para el sprint. | Cerrado según confirmación del equipo. |
+| AC-03 | Revisión de funcionalidades del Sprint 3. | Profesora guía. | Confirmación de que las funcionalidades revisadas cumplen los objetivos y criterios comprometidos para el sprint. | Cerrado según confirmación del equipo. |
 
 Los tres sprints fueron dados por cerrados por la profesora guía, según lo informado por el equipo. No se adjuntaron actas, tickets o correos independientes que permitan verificar documentalmente cada aceptación.
 
-Estas validaciones de cierre no sustituyen el registro de aprobación individual de las historias de usuario en sus respectivos tickets de A3.
+El cierre general de un sprint no sustituye la aprobación individual de los criterios de aceptación de cada historia de usuario.
 
-## 10. Registro de defectos corregidos
+## 10. Validación exploratoria de usabilidad
+
+Además del flujo funcional, se realizaron sesiones exploratorias con entre tres y cuatro participantes. Se recogieron observaciones cualitativas relacionadas con el uso de la aplicación y la ubicación directa mediante GPS.
+
+Los comentarios fueron generalmente favorables respecto de la comodidad de uso y la utilidad de la ubicación directa. Una persona mayor presentó algunas dificultades de interacción.
+
+A2 define como criterio formal que al menos cuatro de cinco participantes completen cuatro tareas sin ayuda. Sin embargo, las sesiones exploratorias realizadas no cuentan con un registro individual del cumplimiento de cada tarea, asistencia requerida y tiempo empleado. Por lo tanto, no es posible calcular el porcentaje de cumplimiento ni afirmar que se alcanzó el umbral formal de usabilidad.
+
+El resultado se considera exploratorio y cualitativo, no una medición formal de aceptación de usabilidad.
+
+## 11. Resultados de ejecución automatizada
+
+### 11.1. Resumen general
+
+La última ejecución informada registró 283 pruebas automatizadas aprobadas, distribuidas en 58 suites entre backend y frontend.
+
+| Plataforma | Suites aprobadas | Pruebas aprobadas | Pruebas fallidas | Tiempo de ejecución informado |
+|---|---:|---:|---:|---:|
+| Backend | 28 | 159 | 0 | 28,476 s |
+| Frontend | 30 | 124 | 0 | 6,985 s en ejecución verbose sin cobertura; 7,499 s en ejecución con cobertura. |
+| **Total** | **58** | **283** | **0** | — |
+
+No se reportaron suites ni pruebas fallidas en las ejecuciones compartidas.
+
+### 11.2. Cobertura de backend
+
+El reporte de cobertura de backend registra los siguientes resultados:
+
+| Indicador | Cubiertos | Total | Cobertura |
+|---|---:|---:|---:|
+| Sentencias | 1.708 | 2.351 | 72,64 % |
+| Ramas | 835 | 1.562 | 53,45 % |
+| Funciones | 232 | 310 | 74,83 % |
+| Líneas | 1.627 | 2.218 | 73,35 % |
+
+**Distribución por área del backend:**
+
+| Área | Sentencias | Ramas | Funciones | Líneas |
+|---|---:|---:|---:|---:|
+| `src` | 100 % | 100 % | 100 % | 100 % |
+| `src/config` | 96,77 % | 70 % | 100 % | 96,77 % |
+| `src/controllers` | 40 % | 25,45 % | 47,05 % | 40 % |
+| `src/routes` | 100 % | 100 % | 100 % | 100 % |
+| `src/services` | 72,57 % | 52,02 % | 72,83 % | 73,37 % |
+| `src/services/ia` | 89,86 % | 76,21 % | 100 % | 89,86 % |
+
+**Análisis del resultado:**
+
+El backend presenta un 73,35 % de cobertura de líneas y un 74,83 % de cobertura de funciones. La cobertura de ramas es menor, con un 53,45 %, lo que indica que existen caminos condicionales que no fueron recorridos por las pruebas.
+
+El área de controladores presenta la menor cobertura entre las áreas principales: 40 % de líneas, 25,45 % de ramas y 47,05 % de funciones. Los servicios alcanzan un 73,37 % de líneas, mientras que los servicios de IA registran un 89,86 %.
+
+Se mantiene como mejora ampliar las pruebas para escenarios de controladores, validaciones de entrada, respuestas de error y ramas condicionales de los servicios.
+
+### 11.3. Cobertura de frontend
+
+El reporte de cobertura de frontend registra los siguientes resultados:
+
+| Indicador | Cubiertos | Total | Cobertura |
+|---|---:|---:|---:|
+| Sentencias | 1.140 | 1.362 | 83,7 % |
+| Ramas | 940 | 1.216 | 77,3 % |
+| Funciones | 316 | 367 | 86,1 % |
+| Líneas | 1.083 | 1.280 | 84,6 % |
+
+**Distribución por área del frontend:**
+
+| Área | Sentencias | Ramas | Funciones | Líneas |
+|---|---:|---:|---:|---:|
+| `src/app` | 100 % | 87,5 % | 100 % | 100 % |
+| `src/components` | 100 % | 91,89 % | 100 % | 100 % |
+| `src/components/mapa` | 95,45 % | 91,3 % | 100 % | 97,36 % |
+| `src/components/mapa/native` | 81,02 % | 78,55 % | 79,76 % | 82,64 % |
+| `src/components/mapa/web` | 81,25 % | 69,92 % | 87,5 % | 81,91 % |
+| `src/components/ui` | 100 % | 83,33 % | 100 % | 100 % |
+| `src/constants` | 100 % | 100 % | 100 % | 100 % |
+| `src/hooks` | 100 % global en el directorio; existe un archivo de esquema nativo con 0 % de cobertura atribuida. | | | |
+
+**Análisis del resultado:**
+
+El frontend alcanza un 84,6 % de cobertura de líneas, 83,7 % de sentencias, 86,1 % de funciones y 77,3 % de ramas. Los componentes generales y las utilidades de mapa presentan cobertura elevada.
+
+El área del mapa nativo registra un 82,64 % de líneas y el área web un 81,91 %. Se mantienen caminos sin ejecutar en componentes de mapa, especialmente en condiciones y estados alternativos.
+
+El reporte también muestra `tests/mocks` con cobertura elevada. Por ello, los porcentajes corresponden al conjunto instrumentado por la configuración de Jest y deben interpretarse de acuerdo con ese alcance; no representan una garantía de que todos los flujos reales de la aplicación estén cubiertos.
+
+### 11.4. Interpretación conjunta
+
+Las 283 pruebas automatizadas finalizaron aprobadas. Esto demuestra que los casos incluidos en las suites funcionaron bajo las condiciones controladas definidas en los tests.
+
+La cobertura de backend evidencia oportunidades de mejora en ramas y controladores. En frontend, aunque la cobertura global de líneas es mayor, todavía existen estados y rutas de ejecución de los componentes de mapa que no están completamente ejercitados.
+
+No se calcula un porcentaje de cobertura combinado, porque los reportes corresponden a configuraciones y conjuntos de archivos diferentes.
+
+Las pruebas automatizadas utilizan mocks en determinados componentes y servicios. Por lo tanto, sus resultados no sustituyen la validación manual del flujo completo en un dispositivo ni verificaciones de disponibilidad de proveedores externos.
+
+### 11.5. Observaciones de las ejecuciones
+
+Durante la ejecución de cobertura del frontend se registraron advertencias de Jest relacionadas con `ExpoModulesCoreJSLogger`, incluyendo mensajes de tipo `Cannot log after tests are done`. Las suites finalizaron aprobadas, pero estas advertencias quedan registradas como observación técnica para revisar la inicialización del logger de Expo en el entorno de pruebas.
+
+También se observó un mensaje de error HTTP 503 al consultar la red peatonal en una prueba del cliente web. La suite correspondiente finalizó aprobada; el registro forma parte del escenario de manejo de error probado y no corresponde a una suite fallida.
+
+## 12. Registro de defectos corregidos
 
 Los siguientes defectos fueron identificados y reportados como corregidos durante el desarrollo.
 
-| ID | Defecto | Severidad | Corrección | Verificación relacionada |
-|---|---|---|---|---|
-| SEG-183 | Cálculo incorrecto del riesgo de zonas y segmentos. | No registrada. | Se ajustó el modelo híbrido, estableciendo 70 % para el componente temporal y 30 % para el histórico. Dentro del temporal se considera 70 % para zonas de riesgo y 30 % para delitos aislados. | `modelo-riesgo-hibrido.test.js`, `riesgo-service.test.js`, `interseccion-riesgo.test.js` y `riesgo-red.integration.test.js`. |
-| SEG-144 | Visualización incorrecta de delitos y zonas de riesgo, incluyendo circunferencias que se extendían sobre el agua. | No registrada. | Se ajustó la ubicación de las zonas y el radio de representación utilizado por el sistema. | `concentracion-delitos.test.ts`, `capas-concentracion.test.tsx` y `visibilidad-capas.test.ts`. |
+| ID | Defecto | Severidad | Corrección | Verificación relacionada | Estado |
+|---|---|---|---|---|---|
+| SEG-183 | Cálculo incorrecto del riesgo de zonas y segmentos. | No registrada en los antecedentes disponibles. | Se ajustó el modelo híbrido, estableciendo 70 % para el componente temporal y 30 % para el histórico. Dentro del temporal se considera 70 % para zonas de riesgo y 30 % para delitos aislados. | `modelo-riesgo-hibrido.test.js`, `riesgo-service.test.js`, `interseccion-riesgo.test.js` y `riesgo-red.integration.test.js`. | Corregido según el equipo. Las pruebas relacionadas están aprobadas; no se identificó una regresión independiente que reproduzca el defecto original. |
+| SEG-144 | Visualización incorrecta de delitos y zonas de riesgo, incluyendo circunferencias que se extendían sobre el agua. | No registrada en los antecedentes disponibles. | Se ajustó la ubicación de las zonas y el radio de representación utilizado por el sistema. | `concentracion-delitos.test.ts`, `capas-concentracion.test.tsx` y `visibilidad-capas.test.ts`. | Corregido según la revisión de Sprint 2. No se identificó una prueba de regresión independiente que reproduzca el defecto original. |
 
-Los dos defectos se reportan como corregidos por el equipo. Las pruebas indicadas están relacionadas con los comportamientos afectados, pero no se dispone de una identificación independiente de la prueba de regresión específica para cada defecto.
+No se asignan severidades que no se encuentren registradas en los antecedentes del proyecto. Tampoco se afirma que no existan defectos abiertos en Jira, ya que no se dispone de una auditoría independiente del backlog completo.
 
-No se asignan severidades que no se encuentren registradas en los antecedentes del proyecto.
+## 13. Identificación de la ejecución, fecha y commit
 
-No se reportan defectos críticos abiertos en los antecedentes de cierre recibidos. Esto no equivale a una auditoría independiente del backlog de defectos.
+La información proporcionada para asociar los resultados de las pruebas corresponde a la siguiente referencia:
 
-## 11. Informe de resultados por tipo
+| Campo | Valor |
+|---|---|
+| Fecha de consolidación informada | 14-12-2026 |
+| Commit de referencia informado | `77a320d79ffaeff8e332e9d90e2c53b336a62730` |
+| Ejecución backend | 28 suites aprobadas y 159 pruebas aprobadas. |
+| Ejecución frontend | 30 suites aprobadas y 124 pruebas aprobadas. |
+| Cobertura backend | Reporte HTML y resumen con sentencias, ramas, funciones y líneas. |
+| Cobertura frontend | Reporte HTML y resumen con sentencias, ramas, funciones y líneas. |
 
-| Tipo | Qué se probó | Resultado | Qué significa / decisión |
+**Limitación de trazabilidad:** el hash completo fue informado para identificar la versión de referencia de la ejecución. Los logs de consola compartidos no incorporan el hash dentro de su contenido. Por ello, la asociación entre los reportes y ese commit se registra según la información proporcionada por el equipo, pero no se puede verificar de manera independiente desde los logs originales.
+
+La fecha consignada corresponde a la fecha de consolidación informada para este documento. Si los reportes originales fueron generados en otro momento, debe conservarse su fecha real de generación al incorporarlos al repositorio.
+
+## 14. Organización y estado de evidencias
+
+Se propone conservar las evidencias en la siguiente estructura dentro del repositorio:
+
+```text
+docs/
+└── pruebas/
+    ├── Plan_de_pruebas.md
+    └── evidencias/
+        ├── backend/
+        │   ├── cobertura/
+        │   └── ejecucion-backend.txt
+        ├── frontend/
+        │   ├── cobertura/
+        │   └── ejecucion-frontend.txt
+        ├── e2e/
+        │   └── ejecucion-dispositivo/
+        └── aceptacion/
+            ├── sprint-1/
+            ├── sprint-2/
+            └── sprint-3/
+```
+
+| Evidencia | Contenido | Estado según antecedentes disponibles |
+|---|---|---|
+| Reporte de cobertura backend | Reporte HTML y resumen JSON de Jest. | Resultados de cobertura disponibles en el reporte compartido; falta confirmar su incorporación como archivos versionados en la carpeta de evidencias. |
+| Reporte de cobertura frontend | Reporte HTML y resumen JSON de Jest. | Resultados de cobertura disponibles en el reporte compartido; falta confirmar su incorporación como archivos versionados en la carpeta de evidencias. |
+| Salida de ejecución backend | Salida de consola con 28 suites y 159 pruebas aprobadas. | Resultado compartido por el equipo. Falta confirmar que el log original se conserve como archivo en el repositorio. |
+| Salida de ejecución frontend | Salida verbose y ejecución con cobertura; 30 suites y 124 pruebas aprobadas. | Salida compartida por el equipo. Falta confirmar que el log original se conserve como archivo en el repositorio. |
+| E2E manual | Capturas o grabación del flujo en teléfono. | Pendiente de incorporación. La ejecución fue confirmada por el equipo. |
+| Aceptación de sprints | Actas, tickets o correos de cierre. | Pendiente de incorporación. El cierre fue informado por el equipo. |
+| Aprobación de historias | Evidencia de aprobación individual desde Jira. | No disponible en los antecedentes revisados. |
+
+Cada evidencia debe permitir identificar la plataforma, tipo de prueba, fecha real de ejecución, commit utilizado, comando de ejecución y resultado obtenido. Los reportes HTML y JSON deben conservarse sin modificar sus valores originales.
+
+## 15. Limitaciones y deuda técnica identificadas
+
+A partir de los resultados y antecedentes disponibles se identifican las siguientes mejoras:
+
+| ID | Área | Limitación observada | Acción de mejora |
 |---|---|---|---|
-| Unitaria | A*, MinHeap, Yen, perfiles, costos, modelo de riesgo, intersección con zonas, caché TTL, horarios y validaciones de respuestas de IA. También se verificaron concentración y visibilidad de capas en frontend. | 154 de 154 aprobadas: 127 backend y 27 frontend. Cobertura de líneas: 73,35 % backend y 13,20 % frontend instrumentado. | La lógica ejercitada pasa. La cobertura de ramas backend y la baja cobertura frontend muestran sectores que requieren pruebas adicionales. Se mantiene como deuda técnica la ampliación de pruebas. |
-| Integración y componentes | Endpoints, contratos HTTP, red peatonal, riesgo por segmento, horarios, perfiles, cálculo de rutas y alternativas. También selección de puntos y normalización de geometría en frontend. | 39 de 39 aprobadas: 32 backend y 7 frontend. | Los flujos incluidos en las suites funcionan bajo las condiciones controladas. Las pruebas frontend utilizan mocks y no sustituyen un E2E completo de la aplicación. |
-| E2E manual | Flujo en teléfono desde la ubicación GPS hasta selección de destino, cálculo y visualización de alternativas. | 1 de 1 flujo completado, según confirmación del equipo. | El flujo principal fue verificado manualmente. Falta conservar una grabación o capturas con fecha y versión de la aplicación. |
-| Aceptación | Revisión de funcionalidades desarrolladas durante los sprints 1, 2 y 3. | 3 de 3 cierres confirmados por la profesora guía. | Se considera cerrado el alcance de los tres sprints según lo informado. Falta conservar actas, tickets o correos como respaldo verificable. |
+| DT-01 | Backend — controladores | Cobertura de líneas de 40 % y cobertura de ramas de 25,45 %. | Agregar pruebas unitarias y de integración para escenarios de éxito, validaciones, errores y parámetros inválidos de los controladores. |
+| DT-02 | Backend — servicios | Cobertura de ramas de 52,02 % en `src/services`. | Ampliar pruebas de caminos condicionales y respuestas ante datos incompletos o servicios externos no disponibles. |
+| DT-03 | Frontend — mapa nativo | Cobertura de líneas de 82,64 % y ramas de 78,55 %. | Agregar pruebas para estados alternativos, permisos, errores, estados vacíos y combinaciones de capas. |
+| DT-04 | Frontend — mapa web | Cobertura de líneas de 81,91 % y ramas de 69,92 %. | Mantener pruebas de compatibilidad del código existente y documentar que no representa la entrega móvil del MVP. |
+| DT-05 | Selección de origen/destino | `origen-destino.test.js` define una función auxiliar dentro del propio test en vez de importar directamente la implementación productiva. | Revisar el test para validar el módulo productivo y no una copia de la lógica dentro del archivo de prueba. |
+| DT-06 | Entorno de pruebas Expo | Se registran advertencias de `ExpoModulesCoreJSLogger` durante la ejecución de cobertura, pese a que las suites finalizan aprobadas. | Revisar la inicialización y limpieza de módulos nativos en la configuración de Jest. |
+| DT-07 | Evidencia E2E | No se adjuntó captura o video fechado del flujo manual en el teléfono. | Conservar una grabación o conjunto de capturas que permita revisar el flujo de extremo a extremo. |
+| DT-08 | Aceptación | No se adjuntaron actas, tickets o correos independientes para respaldar los cierres de sprint. | Incorporar el respaldo documental de las revisiones de aceptación. |
 
-## 12. Trazabilidad de fecha, commit y reportes
+## 16. Verificaciones no cubiertas por este plan
 
-El commit de referencia informado por el equipo es:
+Los requerimientos no funcionales de seguridad y eficiencia definidos en A2 no quedan demostrados por las pruebas automatizadas de este documento.
 
-`7b0ca452d05867f9ba05ac9b66cfb723c4dfaae4`
-
-Los archivos ZIP de cobertura registran las siguientes fechas de modificación para `coverage/coverage-summary.json`:
-
-| Evidencia | Fecha y hora registrada | Zona horaria |
+| Requerimiento | Verificación necesaria | Estado informado |
 |---|---|---|
-| `evidencias/cobertura-backend.zip` | 25-11-2026 23:17:02 | No especificada. |
-| `evidencias/cobertura-frontend.zip` | 25-11-2026 23:16:20 | No especificada. |
+| RNF-01 — Seguridad | Escaneo formal, revisión de exposición de información sensible y verificación de entradas inválidas según los escenarios de A2. | No se adjunta reporte formal de escáner de seguridad. Las pruebas negativas funcionales no sustituyen este control. |
+| RNF-02 — Eficiencia | Prueba de carga con cinco usuarios concurrentes, medición de tiempos p95 y tasa de errores. | No se dispone de resultados de carga ni mediciones p95. La prueba de TTL acredita expiración de caché, no rendimiento bajo concurrencia. |
+| RNF-03 — Usabilidad | Evaluación formal con cinco participantes y cuatro tareas, registrando cumplimiento y necesidad de asistencia. | Se realizaron sesiones exploratorias con entre tres y cuatro participantes, pero no existe registro cuantitativo suficiente para acreditar el umbral formal. |
 
-La salida de consola backend informa 28 suites aprobadas, 159 pruebas aprobadas y un tiempo de 30,291 segundos.
+Estas verificaciones deben mantenerse como pendientes y no deben considerarse aprobadas por el hecho de que las suites unitarias e integración hayan finalizado correctamente.
 
-La salida frontend compartida informa 9 suites aprobadas, 34 pruebas aprobadas y un tiempo de 5,648 segundos.
+## 17. Conclusión
 
-Los logs originales no incorporan por sí mismos la fecha ni el hash del commit. El hash indicado se conserva como commit de referencia informado por el equipo, pero no se encuentra embebido en los reportes originales. Por lo tanto, no se puede verificar únicamente con esos archivos que cada ejecución corresponda exactamente a dicho commit.
+La ejecución automatizada disponible de RutaSegura registra 283 pruebas aprobadas, distribuidas en 58 suites entre backend y frontend, sin pruebas fallidas. Los resultados respaldan los comportamientos incluidos en las suites bajo las condiciones controladas definidas para cada prueba.
 
-Además, las ejecuciones se compartieron antes de consolidar esta versión del plan. Por ello, no se afirma que este documento estuviera versionado antes de las ejecuciones históricas.
+La cobertura alcanza un 73,35 % de líneas en backend y un 84,6 % en frontend. En backend se observa una oportunidad importante de mejora en la cobertura de ramas y controladores. En frontend permanecen caminos sin ejecutar en componentes de mapa y estados alternativos.
 
-Para completar estrictamente la trazabilidad solicitada por la rúbrica, se debe conservar una nueva ejecución después de versionar el plan, incorporando fecha, hash del commit y reportes generados por Jest.
+El equipo informó que el flujo principal E2E fue realizado manualmente en un teléfono y que los tres sprints fueron cerrados por la profesora guía. Sin embargo, no se adjuntaron evidencias audiovisuales ni documentos independientes de aceptación. Las sesiones exploratorias de usabilidad aportaron observaciones cualitativas, pero no permiten demostrar el cumplimiento del umbral formal definido en A2.
 
-## 13. Evidencias disponibles
-
-| Archivo o registro | Contenido | Qué respalda |
-|---|---|---|
-| `evidencias/cobertura-backend.zip` | Reporte HTML y `coverage-summary.json` de backend. | Porcentajes de cobertura de líneas, sentencias, funciones y ramas. |
-| `evidencias/cobertura-frontend.zip` | Reporte HTML y `coverage-summary.json` de frontend. | Porcentajes de cobertura de los nueve archivos instrumentados. |
-| `evidencias/ejecucion-backend-consola.txt` | Salida de consola backend compartida por el equipo. | Resultado de 28 suites y 159 pruebas aprobadas. |
-| Salida frontend compartida | Resultado de `npm test` entregado durante la consolidación. | Resultado de 9 suites y 34 pruebas aprobadas. No se adjuntó un log independiente. |
-| Confirmación de E2E | Confirmación del equipo sobre la ejecución en teléfono. | Respalda declarativamente el recorrido manual. Falta captura o video. |
-| Confirmación de aceptación | Confirmación del equipo sobre el cierre de los tres sprints. | Respalda declarativamente la aceptación. Faltan actas o tickets independientes. |
-
-## 14. Resultado de cierre y limitaciones
-
-Las ejecuciones automatizadas disponibles registran 193 de 193 pruebas aprobadas, sin pruebas fallidas. También se informa que el recorrido principal se completó manualmente en un teléfono y que la profesora guía dio por cerrados los tres sprints.
-
-Los reportes de cobertura muestran dos limitaciones cuantitativas importantes: cobertura de ramas backend de 53,45 % y cobertura de líneas frontend de 13,20 % sobre nueve archivos instrumentados.
-
-Además, la suite frontend `origen-destino.test.js` requiere revisión porque define una función auxiliar dentro del propio test y no importa directamente la implementación productiva.
-
-Estas limitaciones se mantienen como deuda técnica y no modifican el resultado de aprobación de las suites ejecutadas.
-
-Para completar la evidencia exigida por la rúbrica quedan pendientes:
-
-- Generar nuevos reportes de Jest después de versionar el plan, con fecha y commit identificables.
-- Incorporar capturas o video del recorrido E2E en dispositivo.
-- Conservar un respaldo documental de las aprobaciones de la profesora guía.
-- Vincular las aprobaciones individuales de las HU con sus respectivos tickets en A3.
-
-La aprobación de las pruebas automatizadas demuestra que los casos ejecutados finalizaron correctamente, pero no implica que todos los componentes del sistema tengan cobertura completa ni que los escenarios de seguridad y eficiencia estén validados. Estos últimos se documentan en A6.
+Por último, las pruebas funcionales no sustituyen los escaneos de seguridad ni las pruebas de carga. Estas verificaciones, junto con la incorporación de reportes originales fechados y asociados de forma verificable a un commit, permanecen como aspectos pendientes para completar la evidencia del proyecto.
